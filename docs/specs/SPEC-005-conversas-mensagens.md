@@ -1,5 +1,7 @@
 # SPEC-005 — Conversas e Mensagens
 
+> **Atualização:** o envio passa a ser feito pelo provedor da conta (SPEC-013), e a regra 4 e as permissões desta spec são substituídas pela política de envio (SPEC-014).
+
 ## Título
 
 Conversas, Mensagens e Atendimento em Tempo Real

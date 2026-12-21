@@ -1,5 +1,7 @@
 # SPEC-004 — Integração com WhatsApp (Cloud API)
 
+> **Atualização:** a SPEC-013 acrescenta a Evolution API como segundo provedor e altera `whatsapp_contas` (os campos da Meta passam a ser obrigatórios só para o provedor `META_CLOUD`). As regras desta spec continuam valendo para esse provedor.
+
 ## Título
 
 Conexão da empresa com o WhatsApp Business Platform (Cloud API) e recebimento de webhooks

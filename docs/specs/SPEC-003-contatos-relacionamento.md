@@ -1,5 +1,7 @@
 # SPEC-003 — Contatos e Tags
 
+> **Atualização:** a SPEC-014 acrescenta a `contatos` os campos de autorização de contato por WhatsApp e de opt-out.
+
 ## Título
 
 Contatos, Relacionamento e Tags

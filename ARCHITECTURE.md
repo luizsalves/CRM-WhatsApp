@@ -169,6 +169,7 @@ O pós-venda faz parte explícita do produto.
           Browser/PWA                  PostgreSQL        Integrações
                                                             │
                                                      WhatsApp Cloud API
+                                                     Evolution API (opcional)
 ```
 
 ---
@@ -462,6 +463,33 @@ Cliente
 ```
 
 Secrets nunca poderão ir para o frontend.
+
+## Provedor alternativo: Evolution API
+
+A Cloud API é o provedor oficial e o destino de toda conta. Para a empresa começar com o número que já usa, lendo um QR code, existe um segundo provedor: um servidor Evolution API hospedado pela plataforma (SPEC-013).
+
+```text
+Cliente
+   ↓
+WhatsApp
+   ↓
+Evolution API (rede interna)
+   ↓
+Webhook
+   ↓
+ASP.NET Core
+```
+
+Regras da convivência entre os dois:
+
+```text
+Cada conta de WhatsApp tem um provedor: META_CLOUD ou EVOLUTION
+O envio sempre passa por uma abstração de provedor, nunca direto do serviço de conversas
+A conta troca de EVOLUTION para META_CLOUD sem perder contatos nem conversas
+A Evolution API nunca é exposta à internet
+```
+
+A Evolution API não é a API oficial: o número pode ser bloqueado pelo WhatsApp e a conexão pode cair. Quem pode enviar, para quem e quando, em cada provedor, está na política de envio (SPEC-014).
 
 ---
 
@@ -1474,6 +1502,8 @@ SPEC-009-tarefas-followup.md
 SPEC-010-dashboard.md
 SPEC-011-mobile-pwa.md
 SPEC-012-verticais.md
+SPEC-013-whatsapp-evolution.md
+SPEC-014-politica-envio.md
 ```
 
 ---
