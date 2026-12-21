@@ -393,6 +393,7 @@ Na tela de Conversas, o evento `whatsappConexaoAlterada` e a consulta a `/api/wh
 | LID sem telefone | Há relatos de mensagens em que só o LID é informado. Medir a frequência no teste com número real e decidir se precisa de tratamento adicional |
 | Envio preso em "na fila" | Há relato em versão 2.3.x de mensagens que não saem de pendente. Coberto pela regra 25; reavaliar a versão se ocorrer |
 | Licença da Evolution API | Apache 2.0 com condições adicionais (aviso de uso e preservação de marca, segundo o README do projeto). Ler o arquivo LICENSE da versão fixada antes de cobrar pelo serviço |
+| Ativação de licença da Evolution API | A partir da versão 2.4.0, a Evolution só responde depois de ativada no servidor de licenças da Evolution Foundation; sem ativar, devolve 503 (`LICENSE_REQUIRED`). A documentação do projeto diz que a ativação é gratuita e sem limite de instâncias. A chave usada em `EVOLUTION_API_KEY` passa a ser essa licença. Escolher a versão levando isso em conta, junto com os alertas de segurança publicados em 2026, e registrar que o servidor Evolution passa a depender de um serviço externo para iniciar |
 | Mensagens perdidas com a API fora do ar | Coberto pelo reenvio de webhook. Se a versão fixada não reenviar, abrir spec de reconciliação |
 | Celular do escritório usado para responder | Essas mensagens não passam pelas regras do sistema. A regra 17 as registra para o gestor enxergar |
 
