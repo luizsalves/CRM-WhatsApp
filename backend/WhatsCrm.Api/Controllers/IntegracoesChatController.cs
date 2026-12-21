@@ -68,7 +68,7 @@ public class IntegracoesChatController : ControllerBase
         var online = await _chatApiEntradaService.ConsultarStatusAsync(chave, token);
 
         return online is null
-            ? NotFound()
+            ? Responder(StatusCodes.Status404NotFound, null)
             : Content(online.Value ? "1" : "0", TextoSimples);
     }
 
@@ -98,13 +98,11 @@ public class IntegracoesChatController : ControllerBase
         return texto.Length > 0 && texto[0] == '\uFEFF' ? texto[1..] : texto;
     }
 
-    private IActionResult Responder(int status, string? descricao)
-    {
-        if (string.IsNullOrEmpty(descricao))
-        {
-            return StatusCode(status);
-        }
-
-        return new ContentResult { StatusCode = status, Content = descricao, ContentType = TextoSimples };
-    }
+    /// <summary>
+    /// Resposta em texto simples ou sem corpo. Não usa os resultados padrão do framework (NotFound, StatusCode),
+    /// que acrescentariam um JSON de erro com dados internos da requisição.
+    /// </summary>
+    private static ContentResult Responder(int status, string? descricao) => string.IsNullOrEmpty(descricao)
+        ? new ContentResult { StatusCode = status }
+        : new ContentResult { StatusCode = status, Content = descricao, ContentType = TextoSimples };
 }

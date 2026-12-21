@@ -45,8 +45,10 @@ public class EntregaIntegracaoWorker : BackgroundService
                     proximaLimpeza = _tempo.GetUtcNow() + IntervaloDaLimpeza;
                 }
 
-                // Com lote cheio pode haver mais entregas vencidas: segue sem esperar.
-                if (enviadas < EntregaIntegracaoProcessor.TamanhoDoLote)
+                // Se algo saiu, confere de novo na hora: o lote pode ter vindo cheio, e uma mensagem
+                // entregue libera a seguinte da mesma conversa. Isso não vira laço sem pausa, porque
+                // o que falha é reagendado para depois e o próximo ciclo volta vazio.
+                if (enviadas == 0)
                 {
                     await _sinal.AguardarAsync(EsperaMaxima, stoppingToken);
                 }
