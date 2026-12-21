@@ -30,7 +30,8 @@ public class ContatoService : IContatoService
         if (!string.IsNullOrWhiteSpace(busca))
         {
             var termo = busca.Trim();
-            query = query.Where(c => EF.Functions.ILike(c.Nome, $"%{termo}%") || EF.Functions.ILike(c.Telefone, $"%{termo}%"));
+            query = query.Where(c => EF.Functions.ILike(c.Nome, $"%{termo}%")
+                || (c.Telefone != null && EF.Functions.ILike(c.Telefone, $"%{termo}%")));
         }
 
         var total = await query.CountAsync();

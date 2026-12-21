@@ -7,6 +7,13 @@ public class Conversa
     public Guid ContatoId { get; set; }
     public Guid CanalId { get; set; }
     public Guid? ResponsavelUsuarioId { get; set; }
+
+    /// <summary>
+    /// Identificador do contato no provedor de onde veio o último evento desta conversa.
+    /// É para ele que as respostas são enviadas (no canal de API, o sender.id).
+    /// </summary>
+    public string? ProviderChatId { get; set; }
+
     public StatusConversa Status { get; set; } = StatusConversa.ABERTA;
     public DateTimeOffset UltimaMensagemEm { get; set; }
     public string? UltimaMensagemTexto { get; set; }

@@ -48,66 +48,81 @@ public sealed class ChatApiEvento
 
         using (documento)
         {
-            var raiz = documento.RootElement;
-            if (raiz.ValueKind != JsonValueKind.Object)
+            try
             {
-                erro = "O corpo da requisição deve ser um objeto JSON.";
+                return Extrair(documento.RootElement, out erro);
+            }
+            catch (InvalidOperationException)
+            {
+                // Texto com par substituto incompleto: o JSON é sintaticamente válido, mas o texto não é.
+                erro = "O corpo contém texto com codificação inválida.";
                 return null;
             }
-
-            if (!raiz.TryGetProperty("sender", out var sender) || sender.ValueKind != JsonValueKind.Object)
-            {
-                erro = "O campo sender é obrigatório.";
-                return null;
-            }
-
-            var senderId = TextoOuNumero(sender, "id");
-            if (string.IsNullOrWhiteSpace(senderId) || senderId.Length > 255)
-            {
-                erro = "O campo sender.id é obrigatório e aceita até 255 caracteres.";
-                return null;
-            }
-
-            if (!raiz.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object)
-            {
-                erro = "O campo message é obrigatório.";
-                return null;
-            }
-
-            var tipo = Texto(message, "type");
-            if (string.IsNullOrWhiteSpace(tipo))
-            {
-                erro = "O campo message.type é obrigatório.";
-                return null;
-            }
-
-            var mensagemId = TextoOuNumero(message, "id");
-            if (mensagemId is { Length: > 500 })
-            {
-                erro = "O campo message.id aceita até 500 caracteres.";
-                return null;
-            }
-
-            return new ChatApiEvento
-            {
-                SenderId = senderId,
-                SenderNome = Texto(sender, "name"),
-                SenderTelefone = TextoOuNumero(sender, "phone"),
-                SenderEmail = Texto(sender, "email"),
-                SenderFoto = Texto(sender, "photo"),
-                Tipo = tipo.Trim().ToLowerInvariant(),
-                MensagemId = string.IsNullOrWhiteSpace(mensagemId) ? null : mensagemId,
-                Data = Inteiro(message, "date"),
-                Texto = Texto(message, "text"),
-                Arquivo = Texto(message, "file"),
-                ArquivoNome = Texto(message, "file_name"),
-                ArquivoMime = Texto(message, "mime_type"),
-                ArquivoTamanho = Inteiro(message, "file_size"),
-                Latitude = Decimal(message, "latitude"),
-                Longitude = Decimal(message, "longitude"),
-                OpcoesEscolhidas = LerOpcoes(message)
-            };
         }
+    }
+
+    private static ChatApiEvento? Extrair(JsonElement raiz, out string erro)
+    {
+        erro = string.Empty;
+
+        if (raiz.ValueKind != JsonValueKind.Object)
+        {
+            erro = "O corpo da requisição deve ser um objeto JSON.";
+            return null;
+        }
+
+        if (!raiz.TryGetProperty("sender", out var sender) || sender.ValueKind != JsonValueKind.Object)
+        {
+            erro = "O campo sender é obrigatório.";
+            return null;
+        }
+
+        var senderId = LerTextoOuNumero(sender, "id");
+        if (string.IsNullOrWhiteSpace(senderId) || senderId.Length > 255)
+        {
+            erro = "O campo sender.id é obrigatório e aceita até 255 caracteres.";
+            return null;
+        }
+
+        if (!raiz.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object)
+        {
+            erro = "O campo message é obrigatório.";
+            return null;
+        }
+
+        var tipo = LerTexto(message, "type");
+        if (string.IsNullOrWhiteSpace(tipo))
+        {
+            erro = "O campo message.type é obrigatório.";
+            return null;
+        }
+
+        var mensagemId = LerTextoOuNumero(message, "id");
+        if (mensagemId is { Length: > 500 })
+        {
+            erro = "O campo message.id aceita até 500 caracteres.";
+            return null;
+        }
+
+        return new ChatApiEvento
+        {
+            SenderId = senderId,
+            SenderNome = LerTexto(sender, "name"),
+            SenderTelefone = LerTextoOuNumero(sender, "phone"),
+            SenderEmail = LerTexto(sender, "email"),
+            SenderFoto = LerTexto(sender, "photo"),
+            Tipo = tipo.Trim().ToLowerInvariant(),
+            MensagemId = string.IsNullOrWhiteSpace(mensagemId) ? null : mensagemId,
+            Data = LerInteiro(message, "date"),
+            Texto = LerTexto(message, "text"),
+            Arquivo = LerTexto(message, "file"),
+            ArquivoNome = LerTexto(message, "file_name"),
+            ArquivoMime = LerTexto(message, "mime_type"),
+            ArquivoTamanho = LerInteiro(message, "file_size"),
+            Latitude = LerDecimal(message, "latitude"),
+            Longitude = LerDecimal(message, "longitude"),
+            OpcoesEscolhidas = LerOpcoes(message)
+        };
     }
 
     private static IReadOnlyList<string> LerOpcoes(JsonElement message)
@@ -126,7 +141,7 @@ public sealed class ChatApiEvento
             }
 
             // Mesma prioridade de exibição do protocolo: texto, depois título, depois id.
-            var rotulo = Texto(tecla, "text") ?? Texto(tecla, "title") ?? TextoOuNumero(tecla, "id");
+            var rotulo = LerTexto(tecla, "text") ?? LerTexto(tecla, "title") ?? LerTextoOuNumero(tecla, "id");
             if (!string.IsNullOrWhiteSpace(rotulo))
             {
                 opcoes.Add(rotulo.Trim());
@@ -136,10 +151,10 @@ public sealed class ChatApiEvento
         return opcoes;
     }
 
-    private static string? Texto(JsonElement objeto, string nome) =>
+    private static string? LerTexto(JsonElement objeto, string nome) =>
         objeto.TryGetProperty(nome, out var valor) && valor.ValueKind == JsonValueKind.String ? valor.GetString() : null;
 
-    private static string? TextoOuNumero(JsonElement objeto, string nome)
+    private static string? LerTextoOuNumero(JsonElement objeto, string nome)
     {
         if (!objeto.TryGetProperty(nome, out var valor))
         {
@@ -154,7 +169,7 @@ public sealed class ChatApiEvento
         };
     }
 
-    private static long? Inteiro(JsonElement objeto, string nome)
+    private static long? LerInteiro(JsonElement objeto, string nome)
     {
         if (!objeto.TryGetProperty(nome, out var valor))
         {
@@ -177,7 +192,7 @@ public sealed class ChatApiEvento
             : null;
     }
 
-    private static double? Decimal(JsonElement objeto, string nome)
+    private static double? LerDecimal(JsonElement objeto, string nome)
     {
         if (!objeto.TryGetProperty(nome, out var valor))
         {

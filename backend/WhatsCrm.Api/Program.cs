@@ -16,6 +16,7 @@ builder.Services.AddWhatsCrmDatabase(builder.Configuration);
 builder.Services.AddWhatsCrmAuthentication(builder.Configuration);
 builder.Services.AddWhatsCrmServices();
 builder.Services.AddWhatsCrmWhatsAppSettings(builder.Configuration);
+builder.Services.AddWhatsCrmIntegracoes(builder.Configuration);
 builder.Services.AddWhatsCrmSwagger();
 builder.Services.AddSignalR();
 
@@ -63,6 +64,7 @@ app.UseCors(CorsPolicyName);
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHub<ConversationsHub>("/hubs/conversations");

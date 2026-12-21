@@ -17,6 +17,7 @@ public class ConversaConfiguration : IEntityTypeConfiguration<Conversa>
         builder.Property(c => c.ContatoId).HasColumnName("contato_id").IsRequired();
         builder.Property(c => c.CanalId).HasColumnName("canal_id").IsRequired();
         builder.Property(c => c.ResponsavelUsuarioId).HasColumnName("responsavel_usuario_id");
+        builder.Property(c => c.ProviderChatId).HasColumnName("provider_chat_id").HasMaxLength(255);
         builder.Property(c => c.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(c => c.UltimaMensagemEm).HasColumnName("ultima_mensagem_em").IsRequired();
         builder.Property(c => c.UltimaMensagemTexto).HasColumnName("ultima_mensagem_texto").HasMaxLength(200);

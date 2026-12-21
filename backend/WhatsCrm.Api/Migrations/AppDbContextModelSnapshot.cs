@@ -22,6 +22,87 @@ namespace WhatsCrm.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("WhatsCrm.Api.Entities.Canal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("chave");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nome");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Chave")
+                        .IsUnique();
+
+                    b.HasIndex("EmpresaId", "Tipo");
+
+                    b.ToTable("canais", (string)null);
+                });
+
+            modelBuilder.Entity("WhatsCrm.Api.Entities.CanalChatApi", b =>
+                {
+                    b.Property<Guid>("CanalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("canal_id");
+
+                    b.Property<DateTimeOffset>("TokenGeradoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("token_gerado_em");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<string>("TokenProtegido")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("token_protegido");
+
+                    b.Property<string>("UrlSaidaProtegida")
+                        .HasColumnType("text")
+                        .HasColumnName("url_saida_protegida");
+
+                    b.HasKey("CanalId");
+
+                    b.ToTable("canais_chat_api", (string)null);
+                });
+
             modelBuilder.Entity("WhatsCrm.Api.Entities.Contato", b =>
                 {
                     b.Property<Guid>("Id")
@@ -66,7 +147,6 @@ namespace WhatsCrm.Api.Migrations
                         .HasColumnName("responsavel_usuario_id");
 
                     b.Property<string>("Telefone")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("telefone");
@@ -83,6 +163,61 @@ namespace WhatsCrm.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("contatos", (string)null);
+                });
+
+            modelBuilder.Entity("WhatsCrm.Api.Entities.ContatoIdentidade", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CanalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("canal_id");
+
+                    b.Property<Guid>("ContatoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("contato_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("FotoUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("foto_url");
+
+                    b.Property<string>("IdExterno")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("id_externo");
+
+                    b.Property<string>("Nome")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContatoId");
+
+                    b.HasIndex("EmpresaId");
+
+                    b.HasIndex("CanalId", "IdExterno")
+                        .IsUnique();
+
+                    b.ToTable("contato_identidades", (string)null);
                 });
 
             modelBuilder.Entity("WhatsCrm.Api.Entities.ContatoTag", b =>
@@ -109,6 +244,10 @@ namespace WhatsCrm.Api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid>("CanalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("canal_id");
+
                     b.Property<Guid>("ContatoId")
                         .HasColumnType("uuid")
                         .HasColumnName("contato_id");
@@ -120,6 +259,11 @@ namespace WhatsCrm.Api.Migrations
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uuid")
                         .HasColumnName("empresa_id");
+
+                    b.Property<string>("ProviderChatId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("provider_chat_id");
 
                     b.Property<int>("QuantidadeNaoLidas")
                         .HasColumnType("integer")
@@ -148,17 +292,13 @@ namespace WhatsCrm.Api.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<Guid>("WhatsappContaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("whatsapp_conta_id");
-
                     b.HasKey("Id");
+
+                    b.HasIndex("CanalId");
 
                     b.HasIndex("ResponsavelUsuarioId");
 
-                    b.HasIndex("WhatsappContaId");
-
-                    b.HasIndex("ContatoId", "WhatsappContaId")
+                    b.HasIndex("ContatoId", "CanalId")
                         .IsUnique();
 
                     b.HasIndex("EmpresaId", "UltimaMensagemEm");
@@ -216,6 +356,123 @@ namespace WhatsCrm.Api.Migrations
                     b.ToTable("empresas", (string)null);
                 });
 
+            modelBuilder.Entity("WhatsCrm.Api.Entities.EmpresaSequencia", b =>
+                {
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Nome")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("nome");
+
+                    b.Property<long>("UltimoValor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ultimo_valor");
+
+                    b.HasKey("EmpresaId", "Nome");
+
+                    b.ToTable("empresa_sequencias", (string)null);
+                });
+
+            modelBuilder.Entity("WhatsCrm.Api.Entities.IntegracaoEntrega", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("CanalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("canal_id");
+
+                    b.Property<Guid?>("ConversaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversa_id");
+
+                    b.Property<string>("Corpo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("corpo");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("DestinoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destino_id");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Evento")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("evento");
+
+                    b.Property<DateTimeOffset?>("FinalizadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finalizada_em");
+
+                    b.Property<Guid?>("MensagemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("mensagem_id");
+
+                    b.Property<DateTimeOffset>("ProximaTentativaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("proxima_tentativa_em");
+
+                    b.Property<DateTimeOffset?>("ReservadaAte")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reservada_ate");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("Tentativas")
+                        .HasColumnType("integer")
+                        .HasColumnName("tentativas");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.Property<string>("UltimoErro")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("ultimo_erro");
+
+                    b.Property<int?>("UltimoStatusHttp")
+                        .HasColumnType("integer")
+                        .HasColumnName("ultimo_status_http");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CanalId");
+
+                    b.HasIndex("MensagemId");
+
+                    b.HasIndex("ConversaId", "Id");
+
+                    b.HasIndex("Status", "ProximaTentativaEm");
+
+                    b.HasIndex("EmpresaId", "CanalId", "Id");
+
+                    b.ToTable("integracao_entregas", (string)null);
+                });
+
             modelBuilder.Entity("WhatsCrm.Api.Entities.Mensagem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -245,13 +502,36 @@ namespace WhatsCrm.Api.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("enviada_em");
 
+                    b.Property<Guid?>("EnviadaPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("enviada_por_usuario_id");
+
                     b.Property<DateTimeOffset?>("LidaEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("lida_em");
 
-                    b.Property<string>("ProviderMessageId")
+                    b.Property<string>("MidiaMime")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
+                        .HasColumnName("midia_mime");
+
+                    b.Property<string>("MidiaNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("midia_nome");
+
+                    b.Property<long?>("MidiaTamanho")
+                        .HasColumnType("bigint")
+                        .HasColumnName("midia_tamanho");
+
+                    b.Property<string>("MidiaUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("midia_url");
+
+                    b.Property<string>("ProviderMessageId")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("provider_message_id");
 
                     b.Property<DateTimeOffset?>("RecebidaEm")
@@ -275,6 +555,8 @@ namespace WhatsCrm.Api.Migrations
                         .HasColumnName("tipo");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EnviadaPorUsuarioId");
 
                     b.HasIndex("ProviderMessageId");
 
@@ -349,6 +631,10 @@ namespace WhatsCrm.Api.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nome");
 
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -374,7 +660,8 @@ namespace WhatsCrm.Api.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.HasIndex("EmpresaId");
+                    b.HasIndex("EmpresaId", "Numero")
+                        .IsUnique();
 
                     b.ToTable("usuarios", (string)null);
                 });
@@ -447,6 +734,10 @@ namespace WhatsCrm.Api.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("ativo");
 
+                    b.Property<Guid>("CanalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("canal_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -479,12 +770,37 @@ namespace WhatsCrm.Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CanalId")
+                        .IsUnique();
+
                     b.HasIndex("EmpresaId");
 
                     b.HasIndex("PhoneNumberId")
                         .IsUnique();
 
                     b.ToTable("whatsapp_contas", (string)null);
+                });
+
+            modelBuilder.Entity("WhatsCrm.Api.Entities.Canal", b =>
+                {
+                    b.HasOne("WhatsCrm.Api.Entities.Empresa", "Empresa")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Empresa");
+                });
+
+            modelBuilder.Entity("WhatsCrm.Api.Entities.CanalChatApi", b =>
+                {
+                    b.HasOne("WhatsCrm.Api.Entities.Canal", "Canal")
+                        .WithOne("ChatApi")
+                        .HasForeignKey("WhatsCrm.Api.Entities.CanalChatApi", "CanalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Canal");
                 });
 
             modelBuilder.Entity("WhatsCrm.Api.Entities.Contato", b =>
@@ -503,6 +819,31 @@ namespace WhatsCrm.Api.Migrations
                     b.Navigation("Empresa");
 
                     b.Navigation("ResponsavelUsuario");
+                });
+
+            modelBuilder.Entity("WhatsCrm.Api.Entities.ContatoIdentidade", b =>
+                {
+                    b.HasOne("WhatsCrm.Api.Entities.Canal", "Canal")
+                        .WithMany()
+                        .HasForeignKey("CanalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WhatsCrm.Api.Entities.Contato", "Contato")
+                        .WithMany()
+                        .HasForeignKey("ContatoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WhatsCrm.Api.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Canal");
+
+                    b.Navigation("Contato");
                 });
 
             modelBuilder.Entity("WhatsCrm.Api.Entities.ContatoTag", b =>
@@ -526,6 +867,12 @@ namespace WhatsCrm.Api.Migrations
 
             modelBuilder.Entity("WhatsCrm.Api.Entities.Conversa", b =>
                 {
+                    b.HasOne("WhatsCrm.Api.Entities.Canal", "Canal")
+                        .WithMany()
+                        .HasForeignKey("CanalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("WhatsCrm.Api.Entities.Contato", "Contato")
                         .WithMany()
                         .HasForeignKey("ContatoId")
@@ -537,17 +884,44 @@ namespace WhatsCrm.Api.Migrations
                         .HasForeignKey("ResponsavelUsuarioId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("WhatsCrm.Api.Entities.WhatsappConta", "WhatsappConta")
-                        .WithMany()
-                        .HasForeignKey("WhatsappContaId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                    b.Navigation("Canal");
 
                     b.Navigation("Contato");
 
                     b.Navigation("ResponsavelUsuario");
+                });
 
-                    b.Navigation("WhatsappConta");
+            modelBuilder.Entity("WhatsCrm.Api.Entities.EmpresaSequencia", b =>
+                {
+                    b.HasOne("WhatsCrm.Api.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WhatsCrm.Api.Entities.IntegracaoEntrega", b =>
+                {
+                    b.HasOne("WhatsCrm.Api.Entities.Canal", null)
+                        .WithMany()
+                        .HasForeignKey("CanalId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("WhatsCrm.Api.Entities.Conversa", null)
+                        .WithMany()
+                        .HasForeignKey("ConversaId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("WhatsCrm.Api.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WhatsCrm.Api.Entities.Mensagem", null)
+                        .WithMany()
+                        .HasForeignKey("MensagemId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("WhatsCrm.Api.Entities.Mensagem", b =>
@@ -558,7 +932,14 @@ namespace WhatsCrm.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("WhatsCrm.Api.Entities.Usuario", "EnviadaPorUsuario")
+                        .WithMany()
+                        .HasForeignKey("EnviadaPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Conversa");
+
+                    b.Navigation("EnviadaPorUsuario");
                 });
 
             modelBuilder.Entity("WhatsCrm.Api.Entities.Tag", b =>
@@ -585,13 +966,28 @@ namespace WhatsCrm.Api.Migrations
 
             modelBuilder.Entity("WhatsCrm.Api.Entities.WhatsappConta", b =>
                 {
+                    b.HasOne("WhatsCrm.Api.Entities.Canal", "Canal")
+                        .WithOne("WhatsappConta")
+                        .HasForeignKey("WhatsCrm.Api.Entities.WhatsappConta", "CanalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("WhatsCrm.Api.Entities.Empresa", "Empresa")
                         .WithMany()
                         .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Canal");
+
                     b.Navigation("Empresa");
+                });
+
+            modelBuilder.Entity("WhatsCrm.Api.Entities.Canal", b =>
+                {
+                    b.Navigation("ChatApi");
+
+                    b.Navigation("WhatsappConta");
                 });
 
             modelBuilder.Entity("WhatsCrm.Api.Entities.Contato", b =>

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using WhatsCrm.Api.Data;
 using WhatsCrm.Api.Entities;
 using WhatsCrm.Api.Hubs;
@@ -19,6 +20,7 @@ public partial class ChatApiEntradaService : IChatApiEntradaService
     private const int TamanhoMaximoTexto = 4096;
     private const int TamanhoMaximoUrl = 2048;
     private const long InicioDoAno2000 = 946684800;
+    private const string MensagemDadoRecusado = "O evento contém caracteres ou valores que não são aceitos.";
 
     private readonly AppDbContext _db;
     private readonly IMensagemEntradaService _mensagemEntradaService;
@@ -61,6 +63,11 @@ public partial class ChatApiEntradaService : IChatApiEntradaService
         {
             return await ProcessarAsync(canal, evento, corpoJson);
         }
+        catch (DbUpdateException ex) when (DadoRecusadoPeloBanco(ex))
+        {
+            _db.ChangeTracker.Clear();
+            return ChatApiResposta.Rejeitado(MensagemDadoRecusado);
+        }
         catch (DbUpdateException)
         {
             // Duas chamadas simultâneas disputaram o mesmo contato, conversa ou evento.
@@ -72,12 +79,24 @@ public partial class ChatApiEntradaService : IChatApiEntradaService
         {
             return await ProcessarAsync(canal, evento, corpoJson);
         }
+        catch (DbUpdateException ex) when (DadoRecusadoPeloBanco(ex))
+        {
+            _db.ChangeTracker.Clear();
+            return ChatApiResposta.Rejeitado(MensagemDadoRecusado);
+        }
         catch (DbUpdateException)
         {
             _db.ChangeTracker.Clear();
             return ChatApiResposta.TenteDeNovo();
         }
     }
+
+    /// <summary>
+    /// O PostgreSQL recusou um valor do evento (classe 22: por exemplo, caractere nulo em texto).
+    /// Repetir a chamada daria o mesmo resultado, então a resposta é 400 e não 503.
+    /// </summary>
+    private static bool DadoRecusadoPeloBanco(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: { } codigo } && codigo.StartsWith("22", StringComparison.Ordinal);
 
     /// <summary>
     /// Localiza o canal pela chave pública e confere o segredo. Canal inexistente, inativo,
@@ -160,14 +179,14 @@ public partial class ChatApiEntradaService : IChatApiEntradaService
         var contato = await ResolverContatoAsync(canal, evento, criarSeNaoExistir: true);
 
         // Evento, contato, identidade, conversa e mensagem são gravados juntos: ou tudo, ou nada.
-        await _mensagemEntradaService.RegistrarAsync(canal, contato!, dados);
+        await _mensagemEntradaService.RegistrarAsync(canal, contato!, dados with { ProviderChatId = evento.SenderId });
         return ChatApiResposta.Aceito;
     }
 
     private async Task<ChatApiResposta> IniciarAsync(Canal canal, ChatApiEvento evento)
     {
         var contato = await ResolverContatoAsync(canal, evento, criarSeNaoExistir: true);
-        var conversa = await _mensagemEntradaService.AbrirConversaAsync(canal, contato!);
+        var conversa = await _mensagemEntradaService.AbrirConversaAsync(canal, contato!, evento.SenderId);
         await AvisarConversaAtualizadaAsync(canal, conversa);
         return ChatApiResposta.Aceito;
     }

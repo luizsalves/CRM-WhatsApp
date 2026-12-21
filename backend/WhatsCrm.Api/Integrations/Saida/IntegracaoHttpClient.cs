@@ -12,6 +12,12 @@ public class IntegracaoHttpClient : IIntegracaoHttpClient
 {
     public const string NomeDoCliente = "integracoes-saida";
 
+    /// <summary>Como o sistema se identifica para quem recebe as chamadas.</summary>
+    public const string AgenteDeUsuario = "WhatsCRM-Integracoes/1.0";
+
+    /// <summary>Tempo máximo de uma chamada, da conexão até o código de resposta.</summary>
+    public static readonly TimeSpan TempoMaximo = TimeSpan.FromSeconds(10);
+
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IDestinoExternoValidator _validator;
 

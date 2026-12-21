@@ -12,7 +12,8 @@ public record MensagemEntrada(
     string? MidiaUrl = null,
     string? MidiaNome = null,
     string? MidiaMime = null,
-    long? MidiaTamanho = null);
+    long? MidiaTamanho = null,
+    string? ProviderChatId = null);
 
 /// <summary>
 /// Caminho único de "mensagem recebida": conversa do contato no canal → mensagem → aviso em tempo real.
@@ -30,5 +31,5 @@ public interface IMensagemEntradaService
     Task<Mensagem> RegistrarAsync(Canal canal, Contato contato, MensagemEntrada dados);
 
     /// <summary>Garante uma conversa aberta do contato no canal, sem criar mensagem, e salva.</summary>
-    Task<Conversa> AbrirConversaAsync(Canal canal, Contato contato);
+    Task<Conversa> AbrirConversaAsync(Canal canal, Contato contato, string? providerChatId = null);
 }

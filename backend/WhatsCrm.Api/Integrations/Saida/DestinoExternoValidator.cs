@@ -131,16 +131,49 @@ public class DestinoExternoValidator : IDestinoExternoValidator
 
             var b = endereco.GetAddressBytes();
 
+            // ::/96 (IPv4 "compatível", em desuso): ::127.0.0.1 não pode passar por público.
+            if (b.Take(12).All(x => x == 0))
+            {
+                return false;
+            }
+
             // 2001:db8::/32 (documentação)
             if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x0d && b[3] == 0xb8)
             {
                 return false;
             }
 
-            // 64:ff9b::/96 (NAT64): vale o IPv4 embutido.
-            if (b[0] == 0x00 && b[1] == 0x64 && b[2] == 0xff && b[3] == 0x9b && b.Skip(4).Take(8).All(x => x == 0))
+            // 2001::/23 (atribuições de protocolo da IETF, inclui o túnel Teredo, que embute um IPv4).
+            if (b[0] == 0x20 && b[1] == 0x01 && b[2] <= 0x01)
             {
-                return EnderecoPublico(new IPAddress(b.Skip(12).ToArray()));
+                return false;
+            }
+
+            // 2002::/16 (túnel 6to4): vale o IPv4 embutido.
+            if (b[0] == 0x20 && b[1] == 0x02)
+            {
+                return EnderecoPublico(new IPAddress(b.Skip(2).Take(4).ToArray()));
+            }
+
+            if (b[0] == 0x00 && b[1] == 0x64 && b[2] == 0xff && b[3] == 0x9b)
+            {
+                // 64:ff9b::/96 (NAT64): vale o IPv4 embutido.
+                if (b.Skip(4).Take(8).All(x => x == 0))
+                {
+                    return EnderecoPublico(new IPAddress(b.Skip(12).ToArray()));
+                }
+
+                // 64:ff9b:1::/48 (NAT64 de uso local).
+                if (b[4] == 0x00 && b[5] == 0x01)
+                {
+                    return false;
+                }
+            }
+
+            // 100::/64 (descarte).
+            if (b[0] == 0x01 && b.Skip(1).Take(7).All(x => x == 0))
+            {
+                return false;
             }
 
             return true;

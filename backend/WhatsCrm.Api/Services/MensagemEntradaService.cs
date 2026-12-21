@@ -29,7 +29,7 @@ public class MensagemEntradaService : IMensagemEntradaService
     public async Task<Mensagem> RegistrarAsync(Canal canal, Contato contato, MensagemEntrada dados)
     {
         var agora = DateTimeOffset.UtcNow;
-        var conversa = await ObterOuCriarConversaAsync(canal, contato, agora);
+        var conversa = await ObterOuCriarConversaAsync(canal, contato, agora, dados.ProviderChatId);
 
         conversa.UltimaMensagemEm = dados.RecebidaEm;
         conversa.UltimaMensagemTexto = ConversaMapper.Previa(dados.Previa);
@@ -67,15 +67,15 @@ public class MensagemEntradaService : IMensagemEntradaService
         return mensagem;
     }
 
-    public async Task<Conversa> AbrirConversaAsync(Canal canal, Contato contato)
+    public async Task<Conversa> AbrirConversaAsync(Canal canal, Contato contato, string? providerChatId = null)
     {
         var agora = DateTimeOffset.UtcNow;
-        var conversa = await ObterOuCriarConversaAsync(canal, contato, agora);
+        var conversa = await ObterOuCriarConversaAsync(canal, contato, agora, providerChatId);
         await _db.SaveChangesAsync();
         return conversa;
     }
 
-    private async Task<Conversa> ObterOuCriarConversaAsync(Canal canal, Contato contato, DateTimeOffset agora)
+    private async Task<Conversa> ObterOuCriarConversaAsync(Canal canal, Contato contato, DateTimeOffset agora, string? providerChatId)
     {
         var conversa = await _db.Conversas
             .FirstOrDefaultAsync(c => c.ContatoId == contato.Id && c.CanalId == canal.Id);
@@ -88,6 +88,7 @@ public class MensagemEntradaService : IMensagemEntradaService
                 EmpresaId = canal.EmpresaId,
                 ContatoId = contato.Id,
                 CanalId = canal.Id,
+                ProviderChatId = providerChatId,
                 Status = StatusConversa.ABERTA,
                 UltimaMensagemEm = agora,
                 QuantidadeNaoLidas = 0,
@@ -101,6 +102,13 @@ public class MensagemEntradaService : IMensagemEntradaService
         if (conversa.Status == StatusConversa.RESOLVIDA)
         {
             conversa.Status = StatusConversa.ABERTA;
+            conversa.UpdatedAt = agora;
+        }
+
+        // As respostas vão para quem falou por último nesta conversa.
+        if (providerChatId is not null && conversa.ProviderChatId != providerChatId)
+        {
+            conversa.ProviderChatId = providerChatId;
             conversa.UpdatedAt = agora;
         }
 
