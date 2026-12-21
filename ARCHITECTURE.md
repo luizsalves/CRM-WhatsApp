@@ -170,6 +170,7 @@ O pós-venda faz parte explícita do produto.
                                                             │
                                                      WhatsApp Cloud API
                                                      Evolution API (opcional)
+                                                     Canal de API, bots e webhooks
 ```
 
 ---
@@ -491,6 +492,25 @@ A Evolution API nunca é exposta à internet
 
 A Evolution API não é a API oficial: o número pode ser bloqueado pelo WhatsApp e a conexão pode cair. Quem pode enviar, para quem e quando, em cada provedor, está na política de envio (SPEC-014).
 
+## Canais e APIs de integração
+
+Toda conversa pertence a um canal (SPEC-015). A conta de WhatsApp é o detalhe de um canal do tipo `WHATSAPP`; o canal do tipo `CHAT_API` recebe mensagens de um sistema externo e devolve as respostas dos atendentes.
+
+```text
+Sistema externo → POST /api/integracoes/chat/{chave}/{token} → contato → conversa → mensagem → SignalR
+Atendente responde → mensagem ENVIANDO + entrega na fila (mesma transação) → POST no endereço do sistema externo
+```
+
+Regras:
+
+```text
+A empresa de uma chamada de integração vem do endereço (chave + segredo), nunca do corpo
+Chamadas de saída ficam em fila no PostgreSQL (integracao_entregas), com tentativas e ordem por conversa
+Chamadas de saída nunca alcançam a rede interna e não seguem redirecionamentos
+O formato dos eventos é o mesmo usado pelo Jivo (canal de API, bots e webhooks de saída)
+Nenhum broker externo: a fila é uma tabela e um BackgroundService
+```
+
 ---
 
 # 13. Conversas
@@ -507,7 +527,7 @@ Campos sugeridos:
 id
 empresa_id
 contato_id
-whatsapp_conta_id
+canal_id
 responsavel_usuario_id
 status
 ultima_mensagem_em
@@ -1341,10 +1361,15 @@ Principais tabelas:
 empresas
 usuarios
 
+canais
+canais_chat_api
 whatsapp_contas
 webhook_eventos
+integracao_entregas
+empresa_sequencias
 
 contatos
+contato_identidades
 tags
 contato_tags
 
@@ -1504,6 +1529,7 @@ SPEC-011-mobile-pwa.md
 SPEC-012-verticais.md
 SPEC-013-whatsapp-evolution.md
 SPEC-014-politica-envio.md
+SPEC-015-canais-api-bots-webhooks.md
 ```
 
 ---
