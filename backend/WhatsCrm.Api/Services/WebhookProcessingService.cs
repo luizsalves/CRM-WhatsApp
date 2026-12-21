@@ -3,7 +3,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using WhatsCrm.Api.Data;
-using WhatsCrm.Api.DTOs;
 using WhatsCrm.Api.Entities;
 using WhatsCrm.Api.Hubs;
 using WhatsCrm.Api.Integrations.WhatsApp;
@@ -14,12 +13,18 @@ namespace WhatsCrm.Api.Services;
 public class WebhookProcessingService : IWebhookProcessingService
 {
     private readonly AppDbContext _db;
+    private readonly IMensagemEntradaService _mensagemEntradaService;
     private readonly IHubContext<ConversationsHub> _hubContext;
     private readonly ILogger<WebhookProcessingService> _logger;
 
-    public WebhookProcessingService(AppDbContext db, IHubContext<ConversationsHub> hubContext, ILogger<WebhookProcessingService> logger)
+    public WebhookProcessingService(
+        AppDbContext db,
+        IMensagemEntradaService mensagemEntradaService,
+        IHubContext<ConversationsHub> hubContext,
+        ILogger<WebhookProcessingService> logger)
     {
         _db = db;
+        _mensagemEntradaService = mensagemEntradaService;
         _hubContext = hubContext;
         _logger = logger;
     }
@@ -44,6 +49,7 @@ public class WebhookProcessingService : IWebhookProcessingService
                 }
 
                 var whatsappConta = await _db.WhatsappContas
+                    .Include(w => w.Canal)
                     .FirstOrDefaultAsync(w => w.PhoneNumberId == phoneNumberId && w.Ativo);
 
                 if (whatsappConta is null)
@@ -59,7 +65,7 @@ public class WebhookProcessingService : IWebhookProcessingService
 
                 foreach (var status in value.Statuses ?? Enumerable.Empty<WebhookStatus>())
                 {
-                    await ProcessarStatusAsync(status);
+                    await ProcessarStatusAsync(whatsappConta, status);
                 }
             }
         }
@@ -72,9 +78,7 @@ public class WebhookProcessingService : IWebhookProcessingService
             return;
         }
 
-        var jaExiste = await _db.Mensagens.AsNoTracking()
-            .AnyAsync(m => m.ProviderMessageId == mensagemRecebida.Id);
-        if (jaExiste)
+        if (await _mensagemEntradaService.JaRecebidaAsync(whatsappConta.CanalId, mensagemRecebida.Id))
         {
             return;
         }
@@ -100,74 +104,26 @@ public class WebhookProcessingService : IWebhookProcessingService
             _db.Contatos.Add(contato);
         }
 
-        var conversa = await _db.Conversas
-            .FirstOrDefaultAsync(c => c.ContatoId == contato.Id && c.WhatsappContaId == whatsappConta.Id);
-
         var textoMensagem = mensagemRecebida.Type == "text" ? mensagemRecebida.Text?.Body : $"[{mensagemRecebida.Type}]";
-        var recebidaEm = ConverterTimestamp(mensagemRecebida.Timestamp) ?? agora;
 
-        if (conversa is null)
-        {
-            conversa = new Conversa
-            {
-                Id = Guid.NewGuid(),
-                EmpresaId = whatsappConta.EmpresaId,
-                ContatoId = contato.Id,
-                WhatsappContaId = whatsappConta.Id,
-                Status = StatusConversa.ABERTA,
-                UltimaMensagemEm = recebidaEm,
-                UltimaMensagemTexto = textoMensagem,
-                QuantidadeNaoLidas = 1,
-                CreatedAt = agora,
-                UpdatedAt = agora
-            };
-            _db.Conversas.Add(conversa);
-        }
-        else
-        {
-            conversa.UltimaMensagemEm = recebidaEm;
-            conversa.UltimaMensagemTexto = textoMensagem;
-            conversa.QuantidadeNaoLidas++;
-            conversa.UpdatedAt = agora;
-            if (conversa.Status == StatusConversa.RESOLVIDA)
-            {
-                conversa.Status = StatusConversa.ABERTA;
-            }
-        }
-
-        var mensagem = new Mensagem
-        {
-            Id = Guid.NewGuid(),
-            EmpresaId = whatsappConta.EmpresaId,
-            ConversaId = conversa.Id,
-            ProviderMessageId = mensagemRecebida.Id,
-            Direcao = DirecaoMensagem.ENTRADA,
-            Tipo = MapearTipo(mensagemRecebida.Type),
-            Texto = textoMensagem,
-            Status = StatusMensagem.RECEBIDA,
-            RecebidaEm = recebidaEm,
-            CreatedAt = agora
-        };
-
-        _db.Mensagens.Add(mensagem);
-        await _db.SaveChangesAsync();
-
-        await _hubContext.Clients.Group(ConversationsHub.GrupoDaEmpresa(whatsappConta.EmpresaId))
-            .SendAsync("novaMensagem", new
-            {
-                conversaId = conversa.Id,
-                mensagem = MapMensagem(mensagem)
-            });
+        await _mensagemEntradaService.RegistrarAsync(whatsappConta.Canal, contato, new MensagemEntrada(
+            ProviderMessageId: mensagemRecebida.Id,
+            Tipo: MapearTipo(mensagemRecebida.Type),
+            Texto: textoMensagem,
+            Previa: textoMensagem ?? string.Empty,
+            RecebidaEm: ConverterTimestamp(mensagemRecebida.Timestamp) ?? agora));
     }
 
-    private async Task ProcessarStatusAsync(WebhookStatus status)
+    private async Task ProcessarStatusAsync(WhatsappConta whatsappConta, WebhookStatus status)
     {
         if (string.IsNullOrEmpty(status.Id) || string.IsNullOrEmpty(status.Status))
         {
             return;
         }
 
-        var mensagem = await _db.Mensagens.FirstOrDefaultAsync(m => m.ProviderMessageId == status.Id);
+        // Só mensagens do canal desta conta: o id do provedor não identifica a empresa sozinho.
+        var mensagem = await _db.Mensagens
+            .FirstOrDefaultAsync(m => m.ProviderMessageId == status.Id && m.Conversa.CanalId == whatsappConta.CanalId);
         if (mensagem is null)
         {
             return;
@@ -182,7 +138,7 @@ public class WebhookProcessingService : IWebhookProcessingService
             _ => (StatusMensagem?)null
         };
 
-        if (novoStatus is null)
+        if (novoStatus is null || !StatusMensagemRegras.PodeAvancar(mensagem.Status, novoStatus.Value))
         {
             return;
         }
@@ -194,6 +150,13 @@ public class WebhookProcessingService : IWebhookProcessingService
         }
 
         await _db.SaveChangesAsync();
+
+        await _hubContext.Clients.Group(ConversationsHub.GrupoDaEmpresa(whatsappConta.EmpresaId))
+            .SendAsync("mensagemAtualizada", new
+            {
+                conversaId = mensagem.ConversaId,
+                mensagem = ConversaMapper.MapMensagem(mensagem)
+            });
     }
 
     private static TipoMensagem MapearTipo(string? tipo) => tipo switch
@@ -216,17 +179,4 @@ public class WebhookProcessingService : IWebhookProcessingService
 
         return DateTimeOffset.FromUnixTimeSeconds(segundos);
     }
-
-    private static MensagemResponse MapMensagem(Mensagem mensagem) => new()
-    {
-        Id = mensagem.Id,
-        ConversaId = mensagem.ConversaId,
-        Direcao = mensagem.Direcao,
-        Tipo = mensagem.Tipo,
-        Texto = mensagem.Texto,
-        Status = mensagem.Status,
-        EnviadaEm = mensagem.EnviadaEm,
-        RecebidaEm = mensagem.RecebidaEm,
-        CreatedAt = mensagem.CreatedAt
-    };
 }

@@ -29,6 +29,14 @@ public class NotFoundAppException : AppException
     }
 }
 
+/// <summary>Dado informado pelo usuário é inválido (HTTP 400).</summary>
+public class ValidacaoAppException : AppException
+{
+    public ValidacaoAppException(string message) : base(message)
+    {
+    }
+}
+
 public class WhatsAppApiException : AppException
 {
     public WhatsAppApiException(string message) : base(message)

@@ -5,7 +5,8 @@ public class Contato
     public Guid Id { get; set; }
     public Guid EmpresaId { get; set; }
     public string Nome { get; set; } = string.Empty;
-    public string Telefone { get; set; } = string.Empty;
+    /// <summary>E.164. Nulo apenas em contatos criados por canal de API sem telefone informado.</summary>
+    public string? Telefone { get; set; }
     public string? Email { get; set; }
     public DateOnly? DataNascimento { get; set; }
     public string? EmpresaNome { get; set; }
