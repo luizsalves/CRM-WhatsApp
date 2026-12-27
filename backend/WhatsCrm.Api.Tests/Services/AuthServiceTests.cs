@@ -35,6 +35,44 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task RegistrarEmpresaAsync_NumeraOAdministradorComo1_EmCadaEmpresa()
+    {
+        using var db = DbContextFactory.CreateInMemory();
+        var service = CreateService(db);
+
+        var a = await service.RegistrarEmpresaAsync(new RegistrarEmpresaRequest
+        {
+            NomeEmpresa = "Empresa A",
+            TipoNegocio = TipoNegocio.VENDAS,
+            NomeAdministrador = "Admin A",
+            Email = "numero-a@teste.com",
+            Senha = "senha12345"
+        });
+        var b = await service.RegistrarEmpresaAsync(new RegistrarEmpresaRequest
+        {
+            NomeEmpresa = "Empresa B",
+            TipoNegocio = TipoNegocio.SERVICOS,
+            NomeAdministrador = "Admin B",
+            Email = "numero-b@teste.com",
+            Senha = "senha12345"
+        });
+
+        // O número é por empresa: as duas começam em 1, e a contagem de cada uma segue separada.
+        Assert.Equal(1, db.Usuarios.Single(u => u.Id == a.Usuario.Id).Numero);
+        Assert.Equal(1, db.Usuarios.Single(u => u.Id == b.Usuario.Id).Numero);
+
+        var sequencias = db.EmpresaSequencias.ToList();
+        Assert.Equal(2, sequencias.Count);
+        Assert.All(sequencias, s =>
+        {
+            Assert.Equal(EmpresaSequencia.Usuario, s.Nome);
+            Assert.Equal(1, s.UltimoValor);
+        });
+        Assert.Contains(sequencias, s => s.EmpresaId == a.Empresa.Id);
+        Assert.Contains(sequencias, s => s.EmpresaId == b.Empresa.Id);
+    }
+
+    [Fact]
     public async Task RegistrarEmpresaAsync_ComEmailJaExistente_LancaConflict()
     {
         using var db = DbContextFactory.CreateInMemory();

@@ -1,9 +1,15 @@
+using System.Globalization;
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using WhatsCrm.Api.Data;
+using WhatsCrm.Api.Integrations;
+using WhatsCrm.Api.Integrations.ChatApi;
+using WhatsCrm.Api.Integrations.Saida;
 using WhatsCrm.Api.Integrations.WhatsApp;
 using WhatsCrm.Api.Interfaces;
 using WhatsCrm.Api.Services;
@@ -85,7 +91,83 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IWebhookSignatureValidator, WebhookSignatureValidator>();
         services.AddHttpClient<IWhatsAppCloudApiClient, WhatsAppCloudApiClient>();
         services.AddScoped<IWebhookProcessingService, WebhookProcessingService>();
+        services.AddScoped<IMensagemEntradaService, MensagemEntradaService>();
         services.AddScoped<IConversaService, ConversaService>();
+
+        return services;
+    }
+
+    /// <summary>Canais, canal de API e a fila de chamadas para sistemas externos (SPEC-015).</summary>
+    public static IServiceCollection AddWhatsCrmIntegracoes(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<IntegracoesSettings>(configuration.GetSection(IntegracoesSettings.SectionName));
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IPresencaService, PresencaService>();
+        services.AddSingleton<IEntregaSinal, EntregaSinal>();
+        services.AddSingleton<IDestinoExternoValidator, DestinoExternoValidator>();
+        services.AddSingleton<ICanalChatApiProtecao, CanalChatApiProtecao>();
+        services.AddSingleton<IIntegracaoHttpClient, IntegracaoHttpClient>();
+
+        services.AddScoped<ICanalService, CanalService>();
+        services.AddScoped<IChatApiEntradaService, ChatApiEntradaService>();
+        services.AddScoped<IEntregaIntegracaoProcessor, EntregaIntegracaoProcessor>();
+
+        // Chamadas de saída: sem redirecionamento, só para endereços permitidos e sem registrar
+        // o endereço chamado (ele pode conter o segredo do sistema externo).
+        services.AddHttpClient(IntegracaoHttpClient.NomeDoCliente, client =>
+            {
+                client.Timeout = IntegracaoHttpClient.TempoMaximo;
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(IntegracaoHttpClient.AgenteDeUsuario);
+            })
+            .ConfigurePrimaryHttpMessageHandler(provider =>
+                ConexaoSegura.CriarHandler(provider.GetRequiredService<IDestinoExternoValidator>()))
+            .RemoveAllLoggers();
+
+        services.AddHostedService<EntregaIntegracaoWorker>();
+
+        services.AddRateLimiter(options =>
+        {
+            // Teto geral dos endereços de integração, antes do limite de cada canal.
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                context.Request.Path.StartsWithSegments(CaminhoDeIntegracao.Prefixo)
+                    ? RateLimitPartition.GetTokenBucketLimiter("integracoes", _ => new TokenBucketRateLimiterOptions
+                    {
+                        TokenLimit = LimitesIntegracao.ChamadasGlobaisPorSegundo,
+                        TokensPerPeriod = LimitesIntegracao.ChamadasGlobaisPorSegundo,
+                        ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    })
+                    : RateLimitPartition.GetNoLimiter("demais-rotas"));
+
+            options.AddPolicy(LimitesIntegracao.PoliticaCanalDeApi, context =>
+            {
+                var chave = context.Request.RouteValues.TryGetValue("chave", out var valor) ? valor as string : null;
+
+                return RateLimitPartition.GetFixedWindowLimiter(chave ?? string.Empty, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = LimitesIntegracao.ChamadasPorMinuto,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
+            });
+
+            // Quem integra trata 503 como "tente de novo"; o cabeçalho diz em quanto tempo.
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                var espera = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var tempo)
+                    ? Math.Max(1, (int)Math.Ceiling(tempo.TotalSeconds))
+                    : 1;
+
+                var resposta = context.HttpContext.Response;
+                resposta.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                resposta.Headers.RetryAfter = espera.ToString(CultureInfo.InvariantCulture);
+                resposta.ContentType = "text/plain; charset=utf-8";
+                await resposta.WriteAsync("Limite de chamadas atingido. Tente novamente em instantes.", cancellationToken);
+            };
+        });
 
         return services;
     }

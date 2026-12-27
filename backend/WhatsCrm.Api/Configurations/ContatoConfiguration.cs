@@ -15,7 +15,7 @@ public class ContatoConfiguration : IEntityTypeConfiguration<Contato>
         builder.Property(c => c.Id).HasColumnName("id");
         builder.Property(c => c.EmpresaId).HasColumnName("empresa_id").IsRequired();
         builder.Property(c => c.Nome).HasColumnName("nome").HasMaxLength(200).IsRequired();
-        builder.Property(c => c.Telefone).HasColumnName("telefone").HasMaxLength(20).IsRequired();
+        builder.Property(c => c.Telefone).HasColumnName("telefone").HasMaxLength(20);
         builder.Property(c => c.Email).HasColumnName("email").HasMaxLength(200);
         builder.Property(c => c.DataNascimento).HasColumnName("data_nascimento");
         builder.Property(c => c.EmpresaNome).HasColumnName("empresa_nome").HasMaxLength(200);

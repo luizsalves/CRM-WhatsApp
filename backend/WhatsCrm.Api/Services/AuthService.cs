@@ -51,6 +51,7 @@ public class AuthService : IAuthService
         {
             Id = Guid.NewGuid(),
             EmpresaId = empresa.Id,
+            Numero = 1,
             Nome = request.NomeAdministrador.Trim(),
             Email = emailNormalizado,
             SenhaHash = _passwordHasher.Hash(request.Senha),
@@ -62,6 +63,14 @@ public class AuthService : IAuthService
 
         _db.Empresas.Add(empresa);
         _db.Usuarios.Add(usuario);
+
+        // O administrador é o usuário número 1 da empresa; os próximos continuam a partir daqui.
+        _db.EmpresaSequencias.Add(new EmpresaSequencia
+        {
+            EmpresaId = empresa.Id,
+            Nome = EmpresaSequencia.Usuario,
+            UltimoValor = usuario.Numero
+        });
 
         try
         {

@@ -23,6 +23,9 @@ public class CreateWhatsappContaRequest
 public class WhatsappContaResponse
 {
     public Guid Id { get; set; }
+
+    /// <summary>Canal ao qual esta conta pertence (ver /api/canais).</summary>
+    public Guid CanalId { get; set; }
     public string PhoneNumberId { get; set; } = string.Empty;
     public string WabaId { get; set; } = string.Empty;
     public string NumeroExibicao { get; set; } = string.Empty;

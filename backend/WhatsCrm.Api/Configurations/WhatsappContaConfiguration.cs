@@ -14,6 +14,7 @@ public class WhatsappContaConfiguration : IEntityTypeConfiguration<WhatsappConta
 
         builder.Property(w => w.Id).HasColumnName("id");
         builder.Property(w => w.EmpresaId).HasColumnName("empresa_id").IsRequired();
+        builder.Property(w => w.CanalId).HasColumnName("canal_id").IsRequired();
         builder.Property(w => w.PhoneNumberId).HasColumnName("phone_number_id").HasMaxLength(50).IsRequired();
         builder.Property(w => w.WabaId).HasColumnName("waba_id").HasMaxLength(50).IsRequired();
         builder.Property(w => w.NumeroExibicao).HasColumnName("numero_exibicao").HasMaxLength(30).IsRequired();
@@ -24,10 +25,16 @@ public class WhatsappContaConfiguration : IEntityTypeConfiguration<WhatsappConta
 
         builder.HasIndex(w => w.PhoneNumberId).IsUnique();
         builder.HasIndex(w => w.EmpresaId);
+        builder.HasIndex(w => w.CanalId).IsUnique();
 
         builder.HasOne(w => w.Empresa)
             .WithMany()
             .HasForeignKey(w => w.EmpresaId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(w => w.Canal)
+            .WithOne(c => c.WhatsappConta)
+            .HasForeignKey<WhatsappConta>(w => w.CanalId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

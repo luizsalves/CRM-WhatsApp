@@ -88,6 +88,9 @@ SPEC-009-tarefas-followup.md
 SPEC-010-dashboard.md
 SPEC-011-mobile-pwa.md
 SPEC-012-verticais.md
+SPEC-013-whatsapp-evolution.md
+SPEC-014-politica-envio.md
+SPEC-015-canais-api-bots-webhooks.md
 ```
 
 ## Regra crítica do Kanban/CRM

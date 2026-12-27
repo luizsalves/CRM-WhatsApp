@@ -41,7 +41,7 @@ public class ContatoResponse
 {
     public Guid Id { get; set; }
     public string Nome { get; set; } = string.Empty;
-    public string Telefone { get; set; } = string.Empty;
+    public string? Telefone { get; set; }
     public string? Email { get; set; }
     public DateOnly? DataNascimento { get; set; }
     public string? EmpresaNome { get; set; }

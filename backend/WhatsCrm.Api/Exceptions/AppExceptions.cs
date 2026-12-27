@@ -29,6 +29,22 @@ public class NotFoundAppException : AppException
     }
 }
 
+/// <summary>O usuário está autenticado, mas o perfil dele não permite a ação (HTTP 403).</summary>
+public class ForbiddenAppException : AppException
+{
+    public ForbiddenAppException(string message = "Você não tem permissão para fazer isso.") : base(message)
+    {
+    }
+}
+
+/// <summary>Dado informado pelo usuário é inválido (HTTP 400).</summary>
+public class ValidacaoAppException : AppException
+{
+    public ValidacaoAppException(string message) : base(message)
+    {
+    }
+}
+
 public class WhatsAppApiException : AppException
 {
     public WhatsAppApiException(string message) : base(message)
